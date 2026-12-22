@@ -1,0 +1,207 @@
+/* The board view: three columns of cards, Elanor's tokens only. */
+
+/* The board fills the view it is given and no more. `flex-basis` is a zero length, not `0%`: in an auto-height parent
+   (the session pane's `.areaView`, a flex column with `min-block-size: 100%`) a percentage basis resolves to the
+   content's height, which let the board grow with its cards; a zero length leaves the parent at its minimum and the
+   board's `flex-grow` then fills exactly that. In a flex host with a fixed height (the main area) it fills there too. */
+.board {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 0px;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: 0;
+	padding: var(--semantic-dimension-space-padding-small);
+	background: var(--semantic-color-background-canvas);
+	overflow: hidden;
+}
+
+.bar {
+	flex: none;
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.sync {
+	margin-inline-start: auto;
+}
+
+.count {
+	color: var(--semantic-color-text-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+/* The columns fill the pane's rest: one row as tall as what is left (`minmax(0, 1fr)`), scrolling as a whole only when
+   the pane is narrower than the columns' least width or shorter than their least height. */
+.columns {
+	flex: 1 1 auto;
+	min-block-size: 0;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(13rem, 1fr));
+	grid-template-rows: minmax(0, 1fr);
+	gap: var(--semantic-dimension-space-gap-small);
+	overflow: auto;
+}
+
+/* One column: never taller than the pane gives it, its header fixed and its cards scrolling. Least height: its head
+   (padding, border, the header line and the gap under it: about 2.375rem) plus 1.2 cards (a single-line card is
+   about 5.25rem high). */
+.column {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-block-size: calc(5.25rem * 1.2 + 2.375rem);
+	max-block-size: 100%;
+	padding: var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary);
+	overflow: hidden;
+}
+
+.columnOver {
+	border-color: var(--semantic-color-focus-ring);
+	background: var(--semantic-color-background-fill-secondary-hover);
+}
+
+.columnHead {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.columnCount {
+	color: var(--semantic-color-text-secondary);
+	font-weight: normal;
+}
+
+.cardsWrap {
+	position: relative;
+	flex: 1 1 auto;
+	min-block-size: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.cards {
+	flex: 1 1 auto;
+	min-block-size: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A fade-and-blur over the column's foot while more cards lie below the visible part (`data-more`). */
+.cardsWrap[data-more]::after {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	inset-block-end: 0;
+	block-size: 1.75rem;
+	pointer-events: none;
+	background: linear-gradient(to bottom, transparent, var(--semantic-color-background-fill-secondary));
+	backdrop-filter: blur(3px);
+	mask-image: linear-gradient(to bottom, transparent, black);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	padding: var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-surface);
+}
+
+.card[draggable="true"] {
+	cursor: grab;
+}
+
+.card[draggable="true"]:active {
+	cursor: grabbing;
+}
+
+.cardHead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.key {
+	color: var(--semantic-color-text-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+a.key {
+	color: var(--semantic-color-text-link);
+	text-decoration: underline;
+}
+
+.meta {
+	color: var(--semantic-color-text-secondary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.summary {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	overflow-wrap: anywhere;
+}
+
+.parent {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	overflow-wrap: anywhere;
+}
+
+.foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+}
+
+.assignee {
+	margin-inline-start: auto;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.moveEntry {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.settingsField {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.settingsLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.settingValue {
+	overflow-wrap: anywhere;
+}

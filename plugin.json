@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "jackdaw.jira-board",
+	"version": "0.1.0",
+	"title": "Jira board",
+	"description": "A kanban board of Jira tickets and subtasks, synced from Jira with your own API token; drag cards to move them in Jira.",
+	"icon": "view_column_2",
+	"requires": ["pi.secrets"]
+}
