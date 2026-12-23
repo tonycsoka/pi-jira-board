@@ -197,6 +197,11 @@ a.key {
 	min-inline-size: 0;
 }
 
+.settingsHint {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
 .settingsLabel {
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);

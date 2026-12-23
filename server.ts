@@ -19,19 +19,23 @@ import {
 	AccountEmail,
 	AccountKind,
 	BoardKind,
+	CronSchedule,
 	DEFAULT_MINE_JQL,
 	DEFAULT_SUBTASKS_JQL,
+	DEFAULT_SYNC_SCHEDULE,
 	Jql,
 	SessionsMap,
 	SiteAddress,
 	Tickets,
 } from "./contract.ts";
+import { parseCron } from "./cron.ts";
 import { jiraAuth } from "./jira-account.ts";
 import { listTransitions, transitionIssue, transitionTo } from "./jira-rest.ts";
 import { collectTickets } from "./jira-sync.ts";
 import { messages } from "./messages.ts";
 import { COLUMN_WORDS, columnOf, sessionPlace } from "./move-request.ts";
 import { jiraBoardPlugin } from "./plugin.ts";
+import { SyncSchedules, serveSyncSchedules } from "./scheduler.ts";
 import { startSessionFor } from "./ticket-session.ts";
 
 /** A board's JQL for its own tickets: the default until changed. */
@@ -76,6 +80,13 @@ const Sessions = jiraBoardPlugin.thingValue(BoardKind, "sessions", {
 	empty: {},
 });
 
+/** A board's sync schedule: the default until changed. */
+const SyncSchedule = jiraBoardPlugin.thingValue(BoardKind, "sync-schedule", {
+	version: 1,
+	schema: CronSchedule,
+	empty: DEFAULT_SYNC_SCHEDULE,
+});
+
 /** The Jira account's email: "" until set. */
 const AccountEmailValue = jiraBoardPlugin.thingValue(AccountKind, "email", {
 	version: 1,
@@ -105,6 +116,7 @@ const AccountSiteUrlValue = jiraBoardPlugin.thingValue(AccountKind, "account-sit
 });
 
 export default defineFacet((host) => {
+	serveSyncSchedules(host);
 	thingServer(host, AccountKind, {
 		values: [AccountEmailValue, AccountSiteUrlValue, HasToken, VaultToken],
 		implement: ({ thing, self }) => {
@@ -150,7 +162,7 @@ export default defineFacet((host) => {
 		},
 	});
 	thingServer(host, BoardKind, {
-		values: [MineJql, SubtasksJql, SiteUrl, TicketsValue, SyncedAt, Sessions],
+		values: [MineJql, SubtasksJql, SiteUrl, TicketsValue, SyncedAt, Sessions, SyncSchedule],
 		implement: ({ thing, workspace, caller, self }) => {
 			const mineJql = MineJql.at(self, thing);
 			const subtasksJql = SubtasksJql.at(self, thing);
@@ -158,6 +170,7 @@ export default defineFacet((host) => {
 			const tickets = TicketsValue.at(self, thing);
 			const syncedAt = SyncedAt.at(self, thing);
 			const sessions = Sessions.at(self, thing);
+			const syncSchedule = SyncSchedule.at(self, thing);
 			// What the caller gets where they see the board (whether it lives there, its name) and that place's kind:
 			// for `requestMove`.
 			const given = self.get(Gives, { workspace, callerKey: callerKeyOf(caller) }).answers;
@@ -201,9 +214,21 @@ export default defineFacet((host) => {
 				tickets: () => tickets.value,
 				syncedAt: () => syncedAt.value,
 				sessions: sessions.value,
+				syncSchedule: () => syncSchedule.value,
 				setQueries: async ({ mineJql: mine, subtasksJql: subtasks }, ctx) => {
 					if (mine !== undefined) await mineJql.update(() => mine, ctx);
 					if (subtasks !== undefined) await subtasksJql.update(() => subtasks, ctx);
+					return null;
+				},
+				setSchedule: async ({ schedule }, ctx) => {
+					const next = schedule.trim();
+					if (next !== "" && parseCron(next) === undefined) {
+						throw invalid("args", `jackdaw.jira-board: "${next}" is no cron expression`, {
+							message: messages.message("badSchedule"),
+						});
+					}
+					await syncSchedule.update(() => next, ctx);
+					await (await ctx.get(SyncSchedules, {})).set({ board: thing, cron: next }, ctx);
 					return null;
 				},
 				storeTickets: async ({ tickets: found, syncedAt: when }, ctx) => {
@@ -239,9 +264,19 @@ export default defineFacet((host) => {
 					}
 					return null;
 				},
-				sync: async (ctx) => ({ count: await syncNow(await jiraAuth(runtime, ctx), ctx) }),
+				sync: async (ctx) => {
+					// A board synced by hand is one the scheduler knows too (also one made before it existed).
+					await (await ctx.get(SyncSchedules, {})).set({ board: thing, cron: syncSchedule.value.value }, ctx);
+					return { count: await syncNow(await jiraAuth(runtime, ctx), ctx) };
+				},
 				startTicketSession: (args, ctx) => startSessionFor(ticketSessionTarget(), args, ctx),
 			};
+		},
+		made: async ({ thing }, ctx) => {
+			await (await ctx.get(SyncSchedules, {})).set({ board: thing, cron: DEFAULT_SYNC_SCHEDULE }, ctx);
+		},
+		deleted: async (thing, ctx) => {
+			await (await ctx.get(SyncSchedules, {})).clear({ board: thing }, ctx);
 		},
 	});
 });

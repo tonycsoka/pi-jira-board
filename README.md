@@ -5,6 +5,8 @@ your Atlassian account email and API token (kept encrypted in Pi's vault). Dragg
 re-syncs the board and, into In Progress, starts a chat session for the ticket — all on the server, with no agent in the
 loop.
 
+![The Jira board in Pi Roam](docs/board.png)
+
 ## What it adds
 
 - **Jira board** (kind `jackdaw.jira-board.board`): a thing living in a place (a session, a project, Global). It holds two
@@ -20,6 +22,11 @@ loop.
   another for anyone with Write on the board (mouse/trackpad; no touch drag yet).
 - **Sync now**: the board's `sync` method runs both JQL queries on Jira with the Jira account's credentials and stores
   the tickets; the server stamps `syncedAt`.
+- **Scheduled sync**: each board carries `syncSchedule`, a 5-field cron expression in local time (default
+  `*/2 8-17 * * 1-5`: every 2 minutes, Monday to Friday, 8:00 to 17:58; `""` turns it off). The plugin's server
+  keeps one row per board (`scheduler.ts`) and a loop that, once a minute, syncs every board whose expression matches
+  the current minute, as the server (`host.root`, so nobody's roles are needed); a failed sync is reported in the log
+  and the loop goes on.
 - **Drag and drop a card**: `requestMove({ key, to })` transitions the issue in Jira to a status of the target
   column's category (the transition is picked from the issue's workflow transitions by the target status category),
   re-syncs the board, and when the card moves **into In Progress** starts the ticket's chat session — once per ticket:
@@ -43,11 +50,14 @@ loop.
 
 ## Settings
 
-A board's Settings part edits its two JQL queries (people with Edit on the board; agents never). The site address is not
-the board's: it lives on the Jira account, and each sync copies it onto the board for card links:
+A board's Settings part edits its two JQL queries and its sync schedule (people with Edit on the board; agents never). The
+site address is not the board's: it lives on the Jira account, and each sync copies it onto the board for card links:
 
 - `mineJql` default: `assignee = currentUser() AND resolution = Unresolved AND issuetype != Epic ORDER BY updated DESC`
 - `subtasksJql` default: `assignee = currentUser() AND issuetype in subTaskIssueTypes() AND resolution = Unresolved ORDER BY updated DESC`
+- `syncSchedule` default: `*/2 8-17 * * 1-5` — 5-field cron (minute hour day-of-month month day-of-week, local time:
+  `*`, numbers, ranges `a-b`, lists `a,b` and `/n` steps; weekdays 0–7 with 0 and 7 Sunday; both day fields
+  restricted match either; `""` = no scheduled sync). An invalid expression is refused on save.
 
 The Jira account's Settings part edits the email, site address and API token (Edit on the account: the owner).
 
@@ -55,9 +65,9 @@ The Jira account's Settings part edits the email, site address and API token (Ed
 
 | Tick | Rung | Gives |
 | --- | --- | --- |
-| Read | Viewer | the board's queries, site, tickets, sync time |
+| Read | Viewer | the board's queries, site, tickets, sync time, schedule |
 | Write | Participant | Read, `sync`, `storeTickets`, `requestMove`, `startTicketSession` |
-| Edit | People at Editor | Read, `setQueries` |
+| Edit | People at Editor | Read, `setQueries`, `setSchedule` |
 
 A session's agents are Participants on things from above, so they can sync and move; they never change queries.
 The account's Read gives email, site address, whether a token is kept and the vault reference; Edit (people at Editor)
@@ -84,7 +94,9 @@ on the server directly; no message reaches an agent for them.
 | `ticket-session.ts` | starts (or answers) a ticket's chat session, checks a recorded one still exists, sends the opening input through `SessionControl` |
 | `worker.ts` | the agents' tools and the namespace instructions |
 | `web.tsx` | the board view, its Sync button and drag & drop, the move entry renderer |
-| `board-settings.tsx` | the board's Settings part (the two queries) |
+| `board-settings.tsx` | the board's Settings part (the two queries, the sync schedule) |
+| `cron.ts` | the small 5-field cron parser: validation and whether a minute matches |
+| `scheduler.ts` | the boards' schedule rows and the minute loop that syncs the due boards as the server |
 | `account-settings.tsx` | the Jira account's Settings part (email, site, masked token) |
 | `board.module.css` | the view's and settings' styles (Elanor tokens) |
 
@@ -98,9 +110,17 @@ vault. The plugin requires `pi.secrets`.
 - The default queries return unresolved tickets only, so a ticket moved to Done leaves the board unless you loosen the
   JQL (for example add `OR resolved >= -14d`).
 - Drag & drop is desktop pointer-based (no touch drag / no Move menu yet).
+- Scheduled syncs run at minute resolution in the server's local time; a sync missed while the Pi is off runs at the next
+  matching minute.
 
 ## Development
 
 `npm run check` (tsc, Biome, `pi-roam plugin check`), `npm test` (server and unit tests), `npm run test:page` (page
 stand-ins), `npm run format` (Pi Roam's formatting). Node 26.15.1 or newer (Pi's runtime node). `@earendil-works/pi-roam`
 is a devDependency (1.11.0) and a peer (`^1.10.0`).
+
+## AI disclaimer
+
+This plugin was written with the help of an AI coding agent (Pi, running in Pi Roam), under human direction and review.
+It is provided as is, without warranty of any kind: check the code before trusting it with your Jira credentials, and
+remember that it changes issues in your Jira — transitions, and what the plugin stores — on your behalf.

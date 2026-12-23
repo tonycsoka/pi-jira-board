@@ -5,7 +5,7 @@ import { afterEach, beforeEach, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, until } from "@earendil-works/pi-roam/v1";
 import { type KindServer, kindServer, within } from "@earendil-works/pi-roam/v1/testing";
-import { BoardKind, DEFAULT_MINE_JQL, DEFAULT_SUBTASKS_JQL, type Ticket } from "../contract.ts";
+import { BoardKind, DEFAULT_MINE_JQL, DEFAULT_SUBTASKS_JQL, DEFAULT_SYNC_SCHEDULE, type Ticket } from "../contract.ts";
 import { jiraBoardPlugin } from "../plugin.ts";
 import boardServer from "../server.ts";
 
@@ -102,5 +102,20 @@ it("moves nothing for a ticket not on the board or a drop on its own column", as
 		await ref.storeTickets!({ tickets: [ticket("TSR-47")] }, ctx);
 		// Already in To Do: a drop on the same column requests nothing (and reaches no Jira account).
 		assert.equal(await ref.requestMove!({ key: "TSR-47", to: "new" }, ctx), null);
+	});
+});
+
+it("sets the sync schedule and refuses what is not a cron expression", async () => {
+	const cara = await k.person("Cara");
+	const board = await k.thingIn(k.pi);
+	await k.role(k.pi, board, { kind: "person", person: cara.person }, "editor");
+	await k.holding(cara, k.pi, board, async (ref, ctx) => {
+		assert.equal(ref.syncSchedule!.value, DEFAULT_SYNC_SCHEDULE);
+		await assert.rejects(ref.setSchedule!({ schedule: "every day" }, ctx), /no cron expression/);
+		assert.equal(ref.syncSchedule!.value, DEFAULT_SYNC_SCHEDULE);
+		await ref.setSchedule!({ schedule: "0 9 * * 1-5" }, ctx);
+		await until(ref.syncSchedule!, (schedule) => schedule === "0 9 * * 1-5", within("the schedule", ctx));
+		await ref.setSchedule!({ schedule: "" }, ctx);
+		await until(ref.syncSchedule!, (schedule) => schedule === "", within("the schedule", ctx));
 	});
 });

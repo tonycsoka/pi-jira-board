@@ -12,10 +12,10 @@ down from above — and show one to a person with `pi__things__workspace__open`.
 - `subtasksJql` — the JQL for subtasks of others' tickets (default: `assignee = currentUser() AND issuetype in
   subTaskIssueTypes() AND resolution = Unresolved ORDER BY updated DESC`).
 - `siteUrl` — the Jira site's address cached from the Jira account by the last sync (card links use it); `tickets` — the
-  tickets the last sync stored; `syncedAt` — when (epoch ms,
+  tickets the last sync stored; `syncSchedule` — the board's cron expression for scheduled syncs (`""`: none); `syncedAt` — when (epoch ms,
   0 before the first sync).
 
-People edit the two queries in the board's Settings; agents never do.
+People edit the two queries and the sync schedule in the board's Settings; agents never do.
 
 ## Tools
 
@@ -41,6 +41,8 @@ People edit the two queries in the board's Settings; agents never do.
 
 ## What happens without you
 
+- **Scheduled sync** runs on the server: a loop syncs each board whose `syncSchedule` cron matches the current minute
+  (local time), like a Sync now; a failure is only logged.
 - **Sync now** on the board and **dropping a card on another column** run on the server, not through an agent: a drop
   moves the ticket in Jira (a transition landing in the target column's status category), re-syncs the board and,
   into In Progress, starts the ticket's chat session. No message about a drop reaches you — do not act on drops.

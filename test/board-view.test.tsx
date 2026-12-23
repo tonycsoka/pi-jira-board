@@ -11,7 +11,14 @@ import { PageView, usePageView, useThing } from "@earendil-works/pi-roam/v1/web"
 import { fireEvent, waitFor } from "@testing-library/dom";
 import { act, type ReactNode } from "react";
 import { BoardSettings, SETTINGS_READ } from "../board-settings.tsx";
-import { BoardKind, BoardView, DEFAULT_MINE_JQL, DEFAULT_SUBTASKS_JQL, type Ticket } from "../contract.ts";
+import {
+	BoardKind,
+	BoardView,
+	DEFAULT_MINE_JQL,
+	DEFAULT_SUBTASKS_JQL,
+	DEFAULT_SYNC_SCHEDULE,
+	type Ticket,
+} from "../contract.ts";
 import boardWeb from "../web.tsx";
 
 const pi = ids.workspace("pi");
@@ -93,6 +100,7 @@ type BoardState = {
 	moves: { key: string; to: string }[];
 	sessionsStarted: string[];
 	syncs: number;
+	scheduleCalls: string[];
 };
 
 let page: PageStandIns | undefined;
@@ -117,7 +125,9 @@ async function opened(
 		moves: [],
 		sessionsStarted: [],
 		syncs: 0,
+		scheduleCalls: [],
 	};
+	const syncSchedule = standInValue<string>(DEFAULT_SYNC_SCHEDULE);
 	const sessions = standInValue<Record<string, string>>({});
 	const openedPage = await pageStandIns(
 		{
@@ -136,6 +146,7 @@ async function opened(
 					syncedAt: () => state.syncedAt.watch(self),
 					tickets: () => state.tickets.watch(self),
 					sessions: sessions.watch(self),
+					syncSchedule: () => syncSchedule.watch(self),
 					setQueries: async (args) => {
 						if (args.mineJql !== undefined) {
 							state.calls.push({ field: "mineJql", value: args.mineJql });
@@ -162,6 +173,11 @@ async function opened(
 					sync: async () => {
 						state.syncs += 1;
 						return { count: 0 };
+					},
+					setSchedule: async ({ schedule }) => {
+						state.scheduleCalls.push(schedule);
+						syncSchedule.set(schedule);
+						return null;
 					},
 				})),
 			],
@@ -354,6 +370,17 @@ describe("the board's settings", () => {
 		assert.equal(on.state.calls.length, 1);
 		// The site address is not the board's to set: no field for it here.
 		assert.equal(field("siteUrl"), null);
+		assert.deepEqual(on.errors, []);
+	});
+
+	it("saves the sync schedule typed in and left", async () => {
+		const on = await opened(<Settings />, { edit: true });
+		await waitFor(() => assert.equal(field("syncSchedule")?.value, DEFAULT_SYNC_SCHEDULE));
+		const input = field("syncSchedule")!;
+		await on.user.clear(input);
+		await on.user.type(input, "0 9 * * 1-5");
+		await on.user.tab();
+		await waitFor(() => assert.deepEqual(on.state.scheduleCalls, ["0 9 * * 1-5"]));
 		assert.deepEqual(on.errors, []);
 	});
 });

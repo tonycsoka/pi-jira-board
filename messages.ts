@@ -20,6 +20,10 @@ export const messages = jiraBoardPlugin.messages({
 		mineJqlLabel: "Your tickets (JQL)",
 		subtasksJqlLabel: "Subtasks of others' tickets (JQL)",
 		siteUrlLabel: "Jira site address",
+		scheduleLabel: "Scheduled sync (cron)",
+		scheduleHint:
+			"Minute hour day month weekday, local time (e.g. */2 8-17 * * 1-5). Leave empty for no scheduled sync.",
+		badSchedule: "That is not a cron expression: minute hour day-of-month month day-of-week (e.g. */2 8-17 * * 1-5).",
 		accountTitle: "Jira account",
 		emailLabel: "Atlassian account email",
 		tokenLabel: "Jira API token",
@@ -54,6 +58,10 @@ export const messages = jiraBoardPlugin.messages({
 		mineJqlLabel: "Deine Tickets (JQL)",
 		subtasksJqlLabel: "Teilaufgaben fremder Tickets (JQL)",
 		siteUrlLabel: "Jira-Seitenadresse",
+		scheduleLabel: "Geplanter Abgleich (Cron)",
+		scheduleHint:
+			"Minute Stunde Tag Monat Wochentag, Ortszeit (z. B. */2 8-17 * * 1-5). Leer lassen ohne geplanten Abgleich.",
+		badSchedule: "Das ist kein Cron-Ausdruck: Minute Stunde Tag-des-Monats Monat Wochentag (z. B. */2 8-17 * * 1-5).",
 		accountTitle: "Jira-Konto",
 		emailLabel: "Atlassian-Konto-E-Mail",
 		tokenLabel: "Jira-API-Token",

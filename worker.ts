@@ -67,7 +67,8 @@ const INSTRUCTIONS = [
 		"workspace (the project holding this session) named <KEY> · <summary>, with an opening message naming the " +
 		"ticket and its link. Call it when a person asks you to start a ticket's chat session. A session already " +
 		"started for the ticket is reused; one the person deleted is noticed and replaced.",
-	"Syncing and dropping cards run on the server without you: a card dropped on another column moves the ticket in " +
+	"A board may also sync itself on its syncSchedule (a cron expression people set in its Settings). " +
+		"Syncing and dropping cards run on the server without you: a card dropped on another column moves the ticket in " +
 		"Jira (a transition landing in the target column's status category), re-syncs the board and, into In " +
 		"Progress, starts the ticket's chat session. No message about a drop reaches you — do not act on drops. The " +
 		"view shows three columns by statusCategory, leaves epics out, and shows a subtask only while its parent is " +

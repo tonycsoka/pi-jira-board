@@ -78,6 +78,12 @@ export const Tickets = arr(Ticket, { max: TICKETS_MAX });
 /** The chat session started for each ticket, by the ticket's key: its session's workspace id. */
 export const SessionsMap = map(str());
 
+/** A sync schedule as a board keeps it: a 5-field cron expression (minute hour day of month month day of week, local time); `""`: no scheduled sync. */
+export const CronSchedule = str({ max: 200 });
+
+/** The schedule a new board starts with: every 2 minutes, Monday to Friday, 8:00 to 17:58 (local time). */
+export const DEFAULT_SYNC_SCHEDULE = "*/2 8-17 * * 1-5";
+
 /** A board's columns, by Jira's status category key: To Do (`new`), In Progress (`indeterminate`), Done (`done`). */
 export const Column = oneOf("new", "indeterminate", "done");
 
@@ -121,10 +127,14 @@ export const BoardKind = jiraBoardPlugin.thing("board", {
 		syncedAt: EpochMs,
 		/** The chat session started for each ticket of the board, by the ticket's key: its session's workspace id. */
 		sessions: SessionsMap,
+		/** When the board syncs itself: a cron expression (see `CronSchedule`); `""`: never on a schedule. */
+		syncSchedule: CronSchedule,
 	},
 	methods: {
 		/** Changes the board's queries; only the fields given change. */
 		setQueries: method(obj({ mineJql: opt(Jql), subtasksJql: opt(Jql) }), nul()),
+		/** Sets the board's sync schedule: a cron expression checked as written; `""` turns the scheduled sync off. */
+		setSchedule: method(obj({ schedule: str({ max: 200 }) }), nul()),
 		/** Replaces the board's tickets with what a sync from Jira found; answers how many it stored. */
 		storeTickets: method(obj({ tickets: Tickets, syncedAt: opt(EpochMs) }), obj({ count: int() })),
 		/**
@@ -147,7 +157,7 @@ export const BoardKind = jiraBoardPlugin.thing("board", {
 	ticks: {
 		read: {
 			label: messages.message("tickRead"),
-			gives: ["mineJql", "subtasksJql", "siteUrl", "tickets", "syncedAt"],
+			gives: ["mineJql", "subtasksJql", "siteUrl", "tickets", "syncedAt", "syncSchedule"],
 			atLeast: viewer,
 		},
 		// A sync and a move: people at Participant and the sessions' agents (Participant on what comes from above).
@@ -160,7 +170,7 @@ export const BoardKind = jiraBoardPlugin.thing("board", {
 		edit: {
 			label: messages.message("tickEdit"),
 			for: "people",
-			gives: ["read", "setQueries"],
+			gives: ["read", "setQueries", "setSchedule"],
 			atLeast: editor,
 		},
 	},
