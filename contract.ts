@@ -113,7 +113,7 @@ export const BoardKind = jiraBoardPlugin.thing("board", {
 		mineJql: Jql,
 		/** The JQL for subtasks of others' tickets. */
 		subtasksJql: Jql,
-		/** The Jira site's address (`https://<site>.atlassian.net`), `""` until set: cards link with it. */
+		/** The Jira site's address as the last sync cached it from the Jira account: cards link with it; `""` before the first sync. */
 		siteUrl: SiteAddress,
 		/** The tickets the last sync stored. */
 		tickets: Tickets,
@@ -123,13 +123,10 @@ export const BoardKind = jiraBoardPlugin.thing("board", {
 		sessions: SessionsMap,
 	},
 	methods: {
-		/** Changes the board's queries or site address; only the fields given change. */
-		setQueries: method(obj({ mineJql: opt(Jql), subtasksJql: opt(Jql), siteUrl: opt(SiteAddress) }), nul()),
+		/** Changes the board's queries; only the fields given change. */
+		setQueries: method(obj({ mineJql: opt(Jql), subtasksJql: opt(Jql) }), nul()),
 		/** Replaces the board's tickets with what a sync from Jira found; answers how many it stored. */
-		storeTickets: method(
-			obj({ tickets: Tickets, siteUrl: opt(SiteAddress), syncedAt: opt(EpochMs) }),
-			obj({ count: int() }),
-		),
+		storeTickets: method(obj({ tickets: Tickets, syncedAt: opt(EpochMs) }), obj({ count: int() })),
 		/**
 		 * Asks the session's agent to move ticket `key` to column `to`: the ticket transitions in Jira, the board is
 		 * synced again and a chat session is started for it. Does nothing when the ticket is already in that column.

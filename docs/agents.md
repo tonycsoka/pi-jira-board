@@ -11,10 +11,11 @@ down from above — and show one to a person with `pi__things__workspace__open`.
   issuetype != Epic ORDER BY updated DESC`).
 - `subtasksJql` — the JQL for subtasks of others' tickets (default: `assignee = currentUser() AND issuetype in
   subTaskIssueTypes() AND resolution = Unresolved ORDER BY updated DESC`).
-- `siteUrl` — the Jira site's address; `tickets` — the tickets the last sync stored; `syncedAt` — when (epoch ms,
+- `siteUrl` — the Jira site's address cached from the Jira account by the last sync (card links use it); `tickets` — the
+  tickets the last sync stored; `syncedAt` — when (epoch ms,
   0 before the first sync).
 
-People edit the queries and site in the board's Settings; agents never do.
+People edit the two queries in the board's Settings; agents never do.
 
 ## Tools
 
@@ -26,7 +27,7 @@ People edit the queries and site in the board's Settings; agents never do.
 - `sync({ board })` — syncs the board from Jira with the Jira account's credentials (the REST API, not the MCP
   server): both JQLs run, the tickets are stored and `syncedAt` stamped; answers `{ count }`. This is what the
   board's **Sync now** button calls. Use it when a person asks you to refresh the board.
-- `store({ board, tickets, siteUrl? })` — replaces the board's tickets with ones you mapped yourself (at most 500;
+- `store({ board, tickets })` — replaces the board's tickets with ones you mapped yourself (at most 500;
   the server stamps `syncedAt`). Only needed when you fetched from Jira another way (the Atlassian MCP server's
   `searchJiraIssuesUsingJql`): map each issue with `view: "full"` and fields summary, status, assignee, priority,
   issuetype, updated, parent, project to a ticket: `key`, `summary`, `status.name`, `status.statusCategory.key`,

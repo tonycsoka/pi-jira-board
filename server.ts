@@ -190,7 +190,8 @@ export default defineFacet((host) => {
 				const found = await collectTickets(auth, mineJql.value.value, subtasksJql.value.value);
 				await tickets.update(() => found, ctx);
 				await syncedAt.update(() => Date.now() as EpochMs, ctx);
-				if (siteUrl.value.value === "") await siteUrl.update(() => auth.siteUrl, ctx);
+				// The card links' base follows the Jira account's site.
+				await siteUrl.update(() => auth.siteUrl, ctx);
 				return found.length;
 			};
 			return {
@@ -200,15 +201,13 @@ export default defineFacet((host) => {
 				tickets: () => tickets.value,
 				syncedAt: () => syncedAt.value,
 				sessions: sessions.value,
-				setQueries: async ({ mineJql: mine, subtasksJql: subtasks, siteUrl: site }, ctx) => {
+				setQueries: async ({ mineJql: mine, subtasksJql: subtasks }, ctx) => {
 					if (mine !== undefined) await mineJql.update(() => mine, ctx);
 					if (subtasks !== undefined) await subtasksJql.update(() => subtasks, ctx);
-					if (site !== undefined) await siteUrl.update(() => site, ctx);
 					return null;
 				},
-				storeTickets: async ({ tickets: found, siteUrl: site, syncedAt: when }, ctx) => {
+				storeTickets: async ({ tickets: found, syncedAt: when }, ctx) => {
 					await tickets.update(() => found, ctx);
-					if (site !== undefined) await siteUrl.update(() => site, ctx);
 					await syncedAt.update(() => when ?? (Date.now() as EpochMs), ctx);
 					return { count: found.length };
 				},

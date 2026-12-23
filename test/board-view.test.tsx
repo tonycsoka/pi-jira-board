@@ -145,10 +145,6 @@ async function opened(
 							state.calls.push({ field: "subtasksJql", value: args.subtasksJql });
 							state.subtasksJql.set(args.subtasksJql);
 						}
-						if (args.siteUrl !== undefined) {
-							state.calls.push({ field: "siteUrl", value: args.siteUrl });
-							state.siteUrl.set(args.siteUrl);
-						}
 						return null;
 					},
 					storeTickets: async ({ tickets: found }) => {
@@ -356,14 +352,8 @@ describe("the board's settings", () => {
 		await on.user.click(field("mineJql")!);
 		await on.user.tab();
 		assert.equal(on.state.calls.length, 1);
-		// The site address is a single-line field and saves the same way.
-		const site = field("siteUrl")!;
-		await on.user.clear(site);
-		await on.user.type(site, "https://other.atlassian.net");
-		await on.user.tab();
-		await waitFor(() =>
-			assert.deepEqual(on.state.calls.at(-1), { field: "siteUrl", value: "https://other.atlassian.net" }),
-		);
+		// The site address is not the board's to set: no field for it here.
+		assert.equal(field("siteUrl"), null);
 		assert.deepEqual(on.errors, []);
 	});
 });

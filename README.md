@@ -9,7 +9,7 @@ loop.
 
 - **Jira board** (kind `jackdaw.jira-board.board`): a thing living in a place (a session, a project, Global). It holds two
   JQL queries — `mineJql` (your unresolved tickets) and `subtasksJql` (subtasks of others' tickets) — the Jira site's
-  address, the tickets the last sync stored, when it last synced, and the chat session started for each ticket. An
+  address as cached from the Jira account at each sync (for card links only), the tickets the last sync stored, when it last synced, and the chat session started for each ticket. An
   Editor of a place makes one there (people from the place's **Settings → + New**; agents with the `make` tool in a
   session they are Editor of).
 - **The view** (`jackdaw.jira-board.board`): three columns by Jira's status category — **To Do** (`new`), **In
@@ -43,7 +43,8 @@ loop.
 
 ## Settings
 
-A board's Settings part edits its two JQL queries and site address (people with Edit on the board; agents never):
+A board's Settings part edits its two JQL queries (people with Edit on the board; agents never). The site address is not
+the board's: it lives on the Jira account, and each sync copies it onto the board for card links:
 
 - `mineJql` default: `assignee = currentUser() AND resolution = Unresolved AND issuetype != Epic ORDER BY updated DESC`
 - `subtasksJql` default: `assignee = currentUser() AND issuetype in subTaskIssueTypes() AND resolution = Unresolved ORDER BY updated DESC`
@@ -83,7 +84,7 @@ on the server directly; no message reaches an agent for them.
 | `ticket-session.ts` | starts (or answers) a ticket's chat session, checks a recorded one still exists, sends the opening input through `SessionControl` |
 | `worker.ts` | the agents' tools and the namespace instructions |
 | `web.tsx` | the board view, its Sync button and drag & drop, the move entry renderer |
-| `board-settings.tsx` | the board's Settings part (queries, site) |
+| `board-settings.tsx` | the board's Settings part (the two queries) |
 | `account-settings.tsx` | the Jira account's Settings part (email, site, masked token) |
 | `board.module.css` | the view's and settings' styles (Elanor tokens) |
 

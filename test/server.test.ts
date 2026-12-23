@@ -67,17 +67,15 @@ it("stores tickets and the site for a Participant, who changes no query", async 
 				parentSummary: "Test my integrations out",
 			}),
 		];
-		const stored = await ref.storeTickets!({ tickets: found, siteUrl: "https://example.atlassian.net" }, ctx);
+		const stored = await ref.storeTickets!({ tickets: found }, ctx);
 		assert.deepEqual(stored, { count: 2 });
 		await until(ref.tickets!, (tickets) => tickets.length === 2, within("the tickets", ctx));
 		assert.deepEqual(ref.tickets!.value, found);
-		assert.equal(ref.siteUrl!.value, "https://example.atlassian.net");
 		assert.ok(ref.syncedAt!.value > 0, "the server stamped the sync time");
 		// A second sync replaces the tickets it held.
 		await ref.storeTickets!({ tickets: [ticket("TSR-49")] }, ctx);
 		await until(ref.tickets!, (tickets) => tickets.length === 1, within("the tickets", ctx));
 		assert.equal(ref.tickets!.value[0]!.key, "TSR-49");
-		assert.equal(ref.siteUrl!.value, "https://example.atlassian.net", "the site stays when left out");
 	});
 });
 
@@ -86,10 +84,9 @@ it("changes the queries for an Editor, one field at a time", async () => {
 	const board = await k.thingIn(k.pi);
 	await k.role(k.pi, board, { kind: "person", person: cara.person }, "editor");
 	await k.holding(cara, k.pi, board, async (ref, ctx) => {
-		await ref.setQueries!({ mineJql: "project = TSR", siteUrl: "https://example.atlassian.net" }, ctx);
+		await ref.setQueries!({ mineJql: "project = TSR" }, ctx);
 		await until(ref.mineJql!, (query) => query === "project = TSR", within("the query", ctx));
 		assert.equal(ref.subtasksJql!.value, DEFAULT_SUBTASKS_JQL, "the query not given stays");
-		assert.equal(ref.siteUrl!.value, "https://example.atlassian.net");
 		await ref.setQueries!({ subtasksJql: "issuetype in subTaskIssueTypes()" }, ctx);
 		await until(ref.subtasksJql!, (query) => query === "issuetype in subTaskIssueTypes()", within("the query", ctx));
 		assert.equal(ref.mineJql!.value, "project = TSR");

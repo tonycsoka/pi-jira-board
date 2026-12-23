@@ -43,10 +43,11 @@ export default defineFacet((_host, self) => {
 /** How to use the tools, on demand (`api("jackdaw__jira_board__board")`). */
 const INSTRUCTIONS = [
 	"A board (kind jackdaw.jira-board.board) holds two JQL queries: mineJql (the person's own tickets) and subtasksJql " +
-		"(subtasks of others' tickets); the Jira site's address (siteUrl); the tickets the last sync stored " +
-		"(tickets, syncedAt); and the chat session started for each ticket (sessions, by ticket key). Find a board " +
+		"(subtasks of others' tickets); siteUrl, the Jira site's address cached from the Jira account by the last " +
+		"sync (card links use it); the tickets the last sync stored (tickets, syncedAt); and the chat session " +
+		"started for each ticket (sessions, by ticket key). Find a board " +
 		'with pi__things__workspace__things({ kind: "jackdaw__jira_board__board" }); show it with pi__things__workspace__open. ' +
-		"People edit queries and site in the board's Settings; agents never do.",
+		"People edit the two queries in the board's Settings; agents never do.",
 	"read({ board }) answers the queries, site, syncedAt and the tickets: each ticket has key, summary, status, " +
 		'statusCategory (new, indeterminate, done, or ""), issueType, priority, assignee, updated, project, ' +
 		"parentKey, parentSummary and isSubtask.",
@@ -55,7 +56,7 @@ const INSTRUCTIONS = [
 	"sync({ board }) syncs the board from Jira with the Jira account's credentials (the Jira REST API, not the MCP " +
 		"server): both queries run, the tickets are stored and syncedAt stamped; answers { count }. Call it when a " +
 		"person asks you to refresh the board; the board's Sync now button calls the same on the server.",
-	"store({ board, tickets, siteUrl? }) replaces the board's tickets with ones you mapped yourself (at most 500; the " +
+	"store({ board, tickets }) replaces the board's tickets with ones you mapped yourself (at most 500; the " +
 		"server stamps syncedAt now). Only needed when you fetched issues another way, e.g. the Atlassian MCP " +
 		'server\'s searchJiraIssuesUsingJql with view "full" and fields summary, status, assignee, priority, ' +
 		"issuetype, updated, parent, project: map each issue to key, summary, status.name, status.statusCategory.key, " +
@@ -140,17 +141,13 @@ function store() {
 		description:
 			`Stores the tickets a sync from Jira found in a board you may sync (${BOARD_FROM}), replacing the tickets it ` +
 			`held: \`tickets\` mapped from Jira's issues as the namespace's instructions say, at most ${TICKETS_MAX}. ` +
-			"`siteUrl` sets the board's Jira site address when given; the server stamps `syncedAt` now. Answers " +
-			"`{ count }`: how many tickets it stored.",
-		parameters: obj({ board: BoardId, tickets: Tickets, siteUrl: opt(SiteAddress) }),
+			"The server stamps `syncedAt` now. Answers `{ count }`: how many tickets it stored.",
+		parameters: obj({ board: BoardId, tickets: Tickets }),
 		structuredOutputSchema: obj({ count: int() }),
-		execute: async ({ board, tickets, siteUrl }, _api, context) =>
+		execute: async ({ board, tickets }, _api, context) =>
 			answered(
 				await chord(
-					(ctx) =>
-						getThingWith(BoardKind, board, "write", ctx).then((ref) =>
-							ref.storeTickets(siteUrl === undefined ? { tickets } : { tickets, siteUrl }, ctx),
-						),
+					(ctx) => getThingWith(BoardKind, board, "write", ctx).then((ref) => ref.storeTickets({ tickets }, ctx)),
 					context,
 				),
 			),
